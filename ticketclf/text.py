@@ -4,7 +4,8 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-TOKEN_RE = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
+TOKEN_RE = re.compile(r"[a-z0-9]+(?:'[a-z]+)?|[.!?;,]")
+CLAUSE_END = set(".!?;,")
 NEGATORS = {"not", "no", "never", "nothing", "cannot", "don't", "doesn't", "isn't", "can't", "won't"}
 NEGATION_SCOPE = 2
 
@@ -13,13 +14,16 @@ PAD, UNK = "<pad>", "<unk>"
 
 def tokenize(text: str, mark_negation: bool = True) -> list[str]:
     """Lowercase word tokens. With mark_negation, the two words after a negator
-    get a "not_" prefix, so "not happy" and "happy" become different features."""
+    get a "not_" prefix, so "not happy" and "happy" become different features.
+    Punctuation ends the negation scope and is then dropped."""
     tokens = TOKEN_RE.findall(text.lower())
     if not mark_negation:
-        return tokens
+        return [t for t in tokens if t not in CLAUSE_END]
     out, scope = [], 0
     for tok in tokens:
-        if tok in NEGATORS:
+        if tok in CLAUSE_END:
+            scope = 0
+        elif tok in NEGATORS:
             out.append(tok)
             scope = NEGATION_SCOPE
         elif scope:

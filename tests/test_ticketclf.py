@@ -33,6 +33,11 @@ def test_tokenize_marks_negation_scope():
     assert tokenize("Happy!", mark_negation=False) == ["happy"]
 
 
+def test_negation_stops_at_punctuation():
+    assert tokenize("this is not ok. please fix it") == [
+        "this", "is", "not", "not_ok", "please", "fix", "it"]
+
+
 def test_vocab_encodes_with_padding_and_unknowns():
     v = Vocab.build(["refund please", "refund now"], min_freq=1)
     ids = v.encode("refund zebra", max_len=4)
