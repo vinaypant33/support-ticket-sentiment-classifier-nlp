@@ -1,4 +1,4 @@
-"""Command line: python -m ticketclf {generate,train,evaluate,predict} ..."""
+"""Command line: python -m ticketclf {generate,train,evaluate,predict,serve} ..."""
 from __future__ import annotations
 
 import argparse
@@ -41,6 +41,10 @@ def main(argv=None) -> int:
     r.add_argument("text", nargs="+")
     r.add_argument("--model-dir", default="out/transformer")
 
+    v = sub.add_parser("serve", help="run the Flask API")
+    v.add_argument("--model-dir", default="out/transformer")
+    v.add_argument("--port", type=int, default=5000)
+
     args = p.parse_args(argv)
     from . import persist
     from .evaluate import evaluate, format_report
@@ -76,6 +80,11 @@ def main(argv=None) -> int:
                 label, prob = max(probs[task][i].items(), key=lambda kv: kv[1])
                 parts.append(f"{task}={label} ({prob:.2f})")
             print(f"{', '.join(parts)}  <- {text}")
+
+    elif args.command == "serve":
+        from .api import create_app
+
+        create_app(persist.load(args.model_dir)).run(port=args.port)
     return 0
 
 
