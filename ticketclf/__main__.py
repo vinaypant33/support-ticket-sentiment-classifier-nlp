@@ -1,4 +1,4 @@
-"""Command line: python -m ticketclf {generate,train,evaluate,predict,serve} ..."""
+"""Command line: python -m ticketclf {generate,train,evaluate,predict,compare,serve} ..."""
 from __future__ import annotations
 
 import argparse
@@ -41,6 +41,9 @@ def main(argv=None) -> int:
     r.add_argument("text", nargs="+")
     r.add_argument("--model-dir", default="out/transformer")
 
+    c = sub.add_parser("compare", help="baseline vs transformer over three datasets")
+    c.add_argument("--write", action="store_true", help="write docs/results.md")
+
     v = sub.add_parser("serve", help="run the Flask API")
     v.add_argument("--model-dir", default="out/transformer")
     v.add_argument("--port", type=int, default=5000)
@@ -80,6 +83,17 @@ def main(argv=None) -> int:
                 label, prob = max(probs[task][i].items(), key=lambda kv: kv[1])
                 parts.append(f"{task}={label} ({prob:.2f})")
             print(f"{', '.join(parts)}  <- {text}")
+
+    elif args.command == "compare":
+        from .compare import compare, to_markdown
+
+        md = to_markdown(*compare())
+        if args.write:
+            out = Path(__file__).resolve().parent.parent / "docs" / "results.md"
+            out.parent.mkdir(exist_ok=True)
+            out.write_text(md, encoding="utf-8")
+            print(f"wrote {out}")
+        print(md)
 
     elif args.command == "serve":
         from .api import create_app
